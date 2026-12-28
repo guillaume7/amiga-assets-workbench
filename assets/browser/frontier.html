@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frontier · Dogs of War map studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101815;color:#f1eee0;font:14px/1.45 system-ui,sans-serif}main{max-width:1320px;margin:auto;padding:16px 24px}header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:16px}nav{justify-content:space-between;border-bottom:1px solid #35443e;padding-bottom:12px;margin-bottom:15px}a,small,label,output{color:#aac4b8;font:12px/1.5 monospace}a{text-decoration:none}a:hover{color:white}small{letter-spacing:1.6px}h1{font:900 28px/1 system-ui;margin:4px 0;letter-spacing:-1px}button,select,input,.upload{color:inherit;background:#25342e;border:1px solid #42544c;border-radius:4px;padding:8px 11px;font:600 13px system-ui;cursor:pointer}button:disabled{opacity:.42;cursor:default}input{cursor:text}button:hover,select:hover,.upload:hover{border-color:#9bd1b8}button.active,.main{background:#ffcf60;color:#1a211d;border-color:#ffcf60}.play{background:#79dbc0;color:#10271d}section{display:grid;grid-template-columns:minmax(0,1fr) 355px;gap:18px}aside{background:#18231f;border:1px solid #35443e;padding:14px;border-radius:7px;min-width:0}canvas{image-rendering:pixelated;display:block}#viewport{background:#090f0c;overflow:auto;max-height:calc(100vh - 232px);min-height:320px;border:1px solid #404d45}#map{width:100%;touch-action:none;cursor:crosshair}#tools{margin:0 0 10px}#tools button{padding:7px 9px}#bar{justify-content:space-between;margin-top:8px}#message{color:#ffdc91;min-height:22px;margin-top:6px}#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:44vh;overflow:auto;margin-top:10px}#cards button{font:12px/1.25 monospace;padding:6px 2px;word-break:break-word}#cards canvas{width:auto;height:auto;max-width:100%;margin:0 auto 5px}#shelf,#query,#source{width:100%;margin:4px 0}#library{margin-top:8px}#strip{width:100%;max-height:46vh;overflow:auto}#original{width:100%;touch-action:none;cursor:crosshair}#inspect{padding:9px 0;min-height:3em;font:12px/1.5 monospace;color:#e3ddbd}p{color:#a7baae;font-size:13px;margin:9px 0}#screen{width:min(100%,650px,70vh);margin:auto;background:#000;outline:3px solid #405449}#radar{width:100%}#hud{font:15px/1.8 monospace;color:#ffda75;white-space:pre-line;margin:12px 0}#game aside{align-self:start}#game .row{margin-top:10px}#zoom{max-width:85px}#preview{width:100%;margin:10px 0}details{margin-top:12px}summary{cursor:pointer;color:#88dabc}button:focus-visible{outline:2px solid white}[hidden]{display:none!important}
+@media(max-width:850px){section{grid-template-columns:1fr}#viewport{max-height:55vh}main{padding:10px}#cards{grid-template-columns:repeat(4,1fr)}}
+</style>
+<main>
+<nav><a href="dow.html">← DOGS OF WAR</a><a href="/?game=dogs-of-war">ASSET LIBRARY ↗</a></nav>
+<header><div><small id="bank">LOADING TERRAIN</small><h1 id="title">Frontier</h1></div>
+<div class="row"><select id="world" aria-label="World"></select><button id="test" class="play">▶ Play map</button><button id="watch" class="main">▶ Watch campaign</button><button id="back" hidden>Return to editor</button></div></header>
+<section id="editor"><div>
+<div class="row" id="tools"></div>
+<div id="viewport"><canvas id="map" width="960" height="928"></canvas></div>
+<div class="row" id="bar"><output id="pos">60 × 58 tiles</output><label><input id="collision" type="checkbox"> Collision</label><label>Zoom <input type="range" min="1" max="4" value="1" id="zoom"></label><button id="undo">Undo</button></div>
+<div id="message" role="status">Decoding source banks…</div>
+</div><aside>
+<small>FIELD KIT</small>
+<select id="shelf" aria-label="Asset type">
+<option>Objects</option><option>Districts</option><option>Micro tiles</option><option>Detected groups</option><option>Original strips</option><option>Infantry</option></select>
+<input type="search" id="query" placeholder="Search by name or tile number" aria-label="Filter assets">
+<div id="strip" hidden><select id="source" aria-label="Original terrain strip"></select><canvas id="original" width="192" height="1152"></canvas></div>
+<div id="cards"></div><canvas id="preview" hidden></canvas>
+<div id="inspect"></div><button id="locate" hidden>Show in original strip</button>
+<p>Shift-click to stack overlays. S marks the start, E the exit and + a patrol. Capture a custom stamp under Original strips.</p>
+<div class="row"><button id="save">Save</button><button id="export">Export</button><label class="upload">Import<input type="file" id="import" accept=".json" hidden></label></div>
+<p>Save keeps the campaign in this browser. Export writes the three maps and patrols to a JSON file.</p>
+<details><summary>World generation &amp; source data</summary>
+<p>Regenerate this map from the original terrain and named structures. Undo restores the previous layout.</p>
+<div class="row"><input id="seed" aria-label="Seed" type="number" min="1" max="999999" value="1" style="width:90px"><button id="generate">Generate</button></div>
+<p id="counts"></p><button id="atlas">Export source atlas</button> <button id="png">Tiles PNG</button></details>
+</aside></section>
+<section id="game" hidden><div><canvas id="screen" width="576" height="600"></canvas></div><aside>
+<small>TACTICAL MAP</small><canvas id="radar" width="360" height="348"></canvas>
+<div id="hud"></div>
+<div class="row"><button id="auto">Autopilot</button><button id="pause">Pause</button><button id="audio">Sound on</button></div>
+<p>Collect the numbered beacons in order, then reach the exit. Arrows or WASD move. Hold Space or Z to plant and fire. X switches weapons. P pauses.</p>
+<p id="result"></p></aside></section>
+</main><script type="module" src="frontier.js"></script></html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amiga asset workbench</title><link rel="stylesheet" href="library.css">
+<main>
+<header><h1>Amiga asset workbench</h1><a href="bench.html">Raw bitplanes &amp; scratchpad ↗</a></header>
+<section id="importer">
+<div><strong>Import your own disks</strong>
+<p>Choose a ZIP containing ADF disks or a raw ADF. Files stay on this computer.</p></div>
+<label id="pick">Choose ZIP or ADF<input type="file" id="disk" accept=".zip,.adf"></label>
+<output id="result" aria-live="polite"></output>
+<details><summary>Supported revisions &amp; address catalog</summary><div id="catalog"></div></details>
+</section>
+<nav aria-label="Play and inspect">
+<label>Game assets<select id="games"></select></label>
+<a id="emulate" hidden>Run with Kickstart 1.3</a>
+<a id="custom" hidden>Play custom engine</a>
+<a id="hybrid" hidden>IK+ · WASM + original logic</a>
+<a id="editor" hidden>Frontier editor</a>
+<a id="flow" hidden>68000 disassembly</a></nav>
+<section class="desk">
+<aside><label>Collection<select id="category"></select></label><label>Asset<select size="12" id="asset"></select></label></aside>
+<article><h2 id="title">Loading library…</h2><p id="description"></p><div id="view"></div><div id="controls"></div><p id="detail" role="status"></p></article>
+</section>
+<p id="error" role="alert"></p>
+</main><script type="module" src="import.js"></script><script type="module" src="library.js?v=5"></script></html>

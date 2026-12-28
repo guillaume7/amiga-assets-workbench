@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "dogs-of-war", "title": "Dogs of War",
+      "sha256": ["ec22d991ded8f03fd56e04dad60d728ef2cab1cc12cac68314507838342882bc"],
+      "adapter": "dow", "engine": "shooter", "play": "/dow.html", "editor": "/frontier.html",
+      "image": "dow-stage.bin", "base": "0x2be4", "coordinates": "stage offsets",
+      "code": {"horizontal": "0x1bc6", "northbound": "0x651a", "terrain": "0x864c", "events": "0x8e82", "mission selection": "0xdeda"},
+      "data": {"paths":"0x107e", "weapons":"0x72ca", "palette":"0x873c", "sample pointers":"0x8e3a", "graphics descriptors":["0xd71e","0xdffc","0xe006","0xe010"], "samples":"0xd728","player":"0xd732","mission rows":"0xdf46","infantry":"0xe062","transfers":"0xe0c8"},
+      "notes": "Ten intact mission bodies. Two missing slots. Terrain banks contain six 64×32 bases and 210 overlay slots each."
+    },
+    {
+      "id":"ik-plus", "title":"International Karate +",
+      "sha256":["10b2db07e82c921e26935773eebf044d132caa8d0bfd1493c8901e01546afea9"],
+      "adapter":"ik", "engine":"duel", "play":"/ik.html",
+      "image":"ik-stage2.bin", "base":"0x600", "coordinates":"CPU addresses",
+      "code":{"effects":"0x162c","graphics setup":"0x1bca","referee":"0x8194","player":"0xd284"},
+      "data":{"Copper":"0xbf0","shadows":"0xaf90","graphics":["0x1ca5c","0x248ca","0x2c5ca"],"effect starts":"0x342ca","effect ends":"0x3434a","poses":"0x48220"},
+      "notes":"Unpacked IK executable. Arena, poses, effects and native score."
+    },
+    {
+      "id":"turrican-ii","title":"Turrican II · Defjam",
+      "sha256":["eec620b2f31adbec37cde9a6cf8e04742c4613637745aeb1b05c293eafe7a682","4b9b4628da27c872de1a67d6033062b1e789251236658a5b8fe5ee6e23f1c8c1"],
+      "adapter":"t2", "image":"MAIN.bin", "base":"0xc0", "coordinates":"CPU addresses",
+      "code":{"bank depacker":"0xdcc","effects tick":"0x1f014","dispatch":"0x1f04c"},
+      "data":{"disk 1 directory (file offset)":"0x1600","disk 1 MAIN (file offset)":"0x6cf0","world load base":"0x20700"},
+      "notes":"Both disks required. Thirty banks, scenery, actors and placement metadata. No custom engine."
+    }
+  ]
+}

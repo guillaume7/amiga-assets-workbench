@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amiga port bench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#203530;font:16px/1.5 system-ui,sans-serif}
+main{max-width:950px;margin:auto;padding:2rem clamp(1rem,5vw,4rem) 4rem}h1,h2{line-height:1.15;letter-spacing:-.04em}
+h1{font-size:clamp(2rem,6vw,4rem);margin:.3rem 0 2rem}section{border-top:2px solid #203530;padding:1rem 0 2rem}
+h2{font-size:1.6rem;margin:.5rem 0}canvas{image-rendering:pixelated;background:#192e2a;display:block}
+#board{width:min(100%,640px);height:auto;cursor:crosshair}#picture{max-width:100%;margin-top:1rem;min-width:128px}
+.controls{display:flex;align-items:end;gap:.8rem;flex-wrap:wrap;margin:1rem 0}
+label{display:grid;gap:.2rem;font-size:.9rem;font-weight:600}input,select,button{font:inherit;padding:.45rem;color:inherit}
+input[type=number]{width:6.5rem}input[type=file]{max-width:100%}button{background:#dce7dc;border:1px solid #6c8374;cursor:pointer}
+output{display:block;color:#405b50;font:14px/1.4 monospace;margin-top:.7rem;overflow-wrap:anywhere}
+</style>
+<main><a href="./">Asset library</a><h1>Amiga port bench</h1><p id="boot" role="status">Loading WebAssembly…</p>
+<section><h2>Level scratchpad</h2><p>Click a tile to toggle a wall. Focus the map and use the arrow keys to move.</p>
+<canvas id="board" width="384" height="240" tabindex="0" aria-label="Editable tile map"></canvas>
+<div class="controls"><button id="save">Save level</button><label>Open saved level<input id="load" type="file" accept=".json,application/json"></label><button id="reset">Reset</button></div><output id="levelStatus"></output></section>
+<section><h2>Bitplane frames</h2><p>Open local raw bytes and select a frame. The initial preview uses a generated two-frame pattern.</p>
+<label>Frame source<input id="source" type="file"></label><div class="controls" id="settings">
+<label>Width<input id="width" type="number" min="1" max="512" value="16"></label><label>Height<input id="height" type="number" min="1" max="512" value="16"></label>
+<label>Planes<input id="planes" type="number" min="1" max="8" value="2"></label><label>First byte<input id="offset" type="number" min="0" value="0"></label>
+<label>Frame (from 0)<input id="frame" type="number" min="0" value="0"></label>
+<label>Layout<select id="layout"><option value="0">Row interleaved</option><option value="1">Plane contiguous</option><option value="2">Word interleaved (16 pixels)</option></select></label></div>
+<canvas id="picture" width="16" height="16" aria-label="Decoded frame"></canvas><output id="frameStatus" aria-live="polite"></output></section>
+</main><script type="module" src="bench.js"></script></html>

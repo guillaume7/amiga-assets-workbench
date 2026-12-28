@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>International Karate +</title>
+<style>
+*{box-sizing:border-box}body{background:#121022;color:#ffebc4;font:16px system-ui;margin:0}main{width:min(1000px,96%);margin:3vh auto}header,footer,.keys{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:16px}a{color:#fac98f}button,select{background:#302542;color:inherit;border:1px solid #684662;padding:.55rem;border-radius:5px;font:inherit;cursor:pointer}button:active,button.down{background:#bc534e}canvas{width:100%;display:block;image-rendering:pixelated;box-shadow:0 10px 50px #080718}strong{letter-spacing:.16em}.keys{margin:18px 0;gap:6px;touch-action:none;user-select:none}.keys button{flex:1;white-space:nowrap}footer{font-size:14px;color:#dacade}#start{background:#ffbf69;color:#201229;font-weight:bold}#message{color:#ffaf98}
+</style>
+<main><header><a href="/">← Workbench</a><strong>INTERNATIONAL KARATE +</strong><button id="start">Start tournament</button></header>
+<canvas width="320" height="200" aria-label="International Karate + fighting arena"></canvas>
+<div class="keys"><button>← Left</button><button>→ Right</button><button>↑ Up</button><button>↓ Down</button><button>Z Fire</button><button>X Fire</button></div>
+<footer><button id="sound">Sound on</button><label>CPU <select id="cpu"><option value="1">Easy</option><option value="2" selected>Normal</option><option value="3">Hard</option></select></label>
+<label>Next round <select id="seconds"><option>15</option><option selected>30</option><option>60</option></select> s</label>
+<label>Speed <select id="speed"><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option></select></label>
+<button id="pause">Pause · P</button><button id="reset">Reset</button><button id="practice">Ball practice</button><button id="bombs">Bomb practice</button><button id="credits">Credits</button></footer>
+<p id="message" role="status">Loading…</p></main>
+<script type="module" src="ik.js?v=11"></script></html>

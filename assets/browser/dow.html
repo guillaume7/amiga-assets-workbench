@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dogs of War · Amiga Workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111513;color:#e8e7d6;font:14px monospace}main{width:min(94vw,880px);margin:auto}nav,section,header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}nav{padding:18px 0;color:#9daaa1;font-size:12px;letter-spacing:1px}a{color:inherit;text-decoration:none}a:hover{color:white}section{align-items:flex-start;gap:28px}canvas{display:block;width:100%;image-rendering:pixelated;background:#080b09}article{width:min(60vw,calc((100vh - 100px)*.96),576px);border:4px solid #050706;outline:1px solid #475048;position:relative}aside{flex:1;min-width:255px;padding:12px 0}h1{font:900 clamp(32px,4vw,48px)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:-2px;margin:6px 0 22px}small,label{display:block;color:#a6b0a5;letter-spacing:1.6px;font-size:11px}b{color:#f5c84f}select,button{background:#242d27;color:inherit;padding:12px;border:1px solid #49554a;font:bold 14px monospace;cursor:pointer}select,#go{width:100%;margin:8px 0}button:hover,select:hover{border-color:#f5c84f}#go{background:#f5c84f;color:#151913;border:0;text-transform:uppercase;letter-spacing:1px}.bar>*{flex:1}.stats{margin:14px 0;padding:16px 0;border-block:1px solid #38433b;line-height:2}.stats b{font-size:20px}progress{width:100%;height:8px;accent-color:#eabd42}p{line-height:1.55;color:#bbc4b9}kbd{color:white;font-weight:bold}#notice{position:absolute;bottom:43%;left:10%;width:80%;background:#101612ee;text-align:center;padding:12px;color:#ffda69;border-block:2px solid #d6aa39;font-weight:bold;cursor:pointer}#notice:empty{display:none}#mode{color:#f5c84f}#portrait{width:64px;height:42px}
+@media(max-width:680px){section{display:block}article{width:min(94vw,54vh);margin:auto}aside{padding:16px 0}h1{margin-bottom:10px}nav{font-size:10px}}
+dialog{background:#121814;color:#ebe9d9;border:1px solid #637463;width:min(92vw,660px);padding:16px}
+dialog::backdrop{background:#040805dd}
+#stock{display:grid;grid-template-columns:repeat(5,1fr);margin:14px 0}
+#stock button{padding:0;border:0;background:#000;position:relative}
+#stock button:is(:hover,:focus-visible,.active){outline:3px solid #ffe65a;z-index:1}
+#stock button.owned:after{content:"✓";position:absolute;right:4px;top:2px;color:#8cff8a;background:#132616}
+#stock canvas{width:100%}#stock button:disabled{opacity:.5}
+#purchase{background:#f5c84f;color:#151913}#ammoIcon{width:64px;height:23px}
+#kit{margin-bottom:10px}#store p{margin:8px 0}#store .bar button{padding:10px 4px}
+#watch{width:100%;margin-bottom:14px;color:#0f201c;background:#89dac0;font-weight:bold}
+#notice{white-space:pre-line;line-height:1.55;box-sizing:border-box}
+#notice.brief{top:31%;bottom:auto;color:#f8eaca}
+</style>
+<main><nav><a href="/?game=dogs-of-war">← AMIGA WORKBENCH</a><a href="frontier.html">FRONTIER · MAP EDITOR ↗</a></nav>
+<section><article><canvas id="screen" width="576" height="600"></canvas><div id="notice">LOADING…</div></article>
+<aside><small id="operation">FIELD OPERATIONS &nbsp; / &nbsp; 01</small><h1>DOGS OF WAR</h1>
+<button id="watch" disabled>▶ Watch all 10 missions</button>
+<label for="mission">MISSION MAP</label><select id="mission"></select>
+<div class="stats"><header><canvas id="portrait" width="32" height="21"></canvas><div><small>LIVES</small><b id="hp"></b></div><div><small>SCORE</small><b id="score"></b></div></header>
+<header><span id="heading">Advance north</span><span id="distance"></span></header><progress id="progress" max="100"></progress></div>
+<header id="kit"><canvas id="ammoIcon" width="64" height="23"></canvas><b id="ammo"></b><button id="shop" disabled>Shop</button></header>
+<button id="go" disabled>Start mission</button><div class="bar"><button id="restart">Restart</button><button id="sound">Sound on</button></div>
+<label for="music">MUSIC</label>
+<select id="music"><option value="5">Track 5</option><option value="0">Track 0</option><option value="1">Track 1</option><option value="">Off</option></select>
+<label><input id="patrols" type="checkbox" checked> Enhanced patrols</label>
+<p><label><input id="pilot" type="checkbox"> Autopilot</label> <output id="decision"></output></p>
+<label><input id="autoShop" type="checkbox" checked> Auto-shop with pilot</label>
+<br><small>Reserves $1,200 · <output id="funds"></output></small>
+<p id="mode">READY</p><p><kbd>WASD / Arrows</kbd> &nbsp;Move<br><kbd>Q / E</kbd> &nbsp;Upper left / upper right<br><kbd>Numpad</kbd> &nbsp;Eight directions<br><kbd>Space / Z</kbd> &nbsp;Plant feet and fire<br><kbd>X</kbd> &nbsp;Switch weapon<br><kbd>G</kbd> &nbsp;M16 / M203 grenades<br><kbd>P</kbd> &nbsp;Pause</p>
+<p>Keys received · <output id="received">—</output></p><p>Hold fire and turn with the stick or movement keys. Release fire to move. Gamepad supports the left stick, D-pad and A or right trigger.</p>
+<p>Follow the direction above the progress bar through four sectors and three crossings. Reach the yellow objective to finish the mission.</p></aside></section></main>
+<dialog id="store">
+<header><strong>FIELD ARMOURY</strong><b id="balance"></b></header>
+<div id="stock"></div>
+<header><strong id="item"></strong><b id="cost"></b></header>
+<p id="info"></p><p id="feedback" role="status"></p>
+<div class="bar"><button id="resetKit">Clear kit</button><button id="purchase">Buy</button><button id="exitShop">Done</button></div>
+</dialog>
+<script type="module" src="dow.js?v=21"></script></html>

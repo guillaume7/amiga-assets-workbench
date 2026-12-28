@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amiga player</title><link rel="stylesheet" href="library.css">
+<style>
+body{background:#121b1a;color:#fff4db}main{max-width:980px}a{color:#abe4cd}h1{font-size:2rem}
+button,select{background:#28413a}#myVideo canvas,#screen{width:100%!important;height:auto!important;margin:auto}
+#myVideo{max-width:100%;margin:auto}#screen{max-width:960px}#screen[hidden]{display:none}
+nav{align-items:center}nav select{width:auto}#keys{display:flex;gap:.45rem;touch-action:none;user-select:none}#keys button{flex:1}button:active{background:#906431}
+</style>
+<main><header><a id="back" href="/">← Inventory</a><h1 id="game">Amiga 500</h1><span id="mode">Kickstart 1.3</span></header>
+<nav><button id="pause" disabled>Pause</button><button id="mute" disabled>Mute</button><button id="restart">Restart</button><select id="disk" aria-label="Insert in DF0" hidden></select><span id="status" role="status">Loading…</span></nav>
+<div id="myVideo"></div><canvas id="screen" width="320" height="200" hidden></canvas>
+<p id="keys"><button>←</button><button>→</button><button>↑</button><button>↓</button><button>Z · Fire</button></p>
+<p>Use arrows and Z together for joystick moves. Other keys go to the Amiga keyboard. Click the display to enable sound. Allow a minute for disk boot.</p>
+<pre id="log" hidden></pre></main>
+<script type="module" src="play.js"></script></html>
