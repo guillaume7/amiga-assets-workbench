@@ -1,3 +1,5 @@
+import {fitStreet,neighborhood} from "./dow_parcels.js";
+let proposal=null;
 import {source,catalog,paint,region,label,names,binary,atlas} from "./dow_terrain.js";
 import {W,H,paintWorld,generate,check,solid,put,ground,themes,deploy} from "./dow_worlds.js";
 import {surface,planar} from "./planar.js";
@@ -43,8 +45,19 @@ function renderMap(){
     });
     mark(c,w.start,"S","#83f3c4");mark(c,w.exit,"E","#8fcbff");
     w.sites.forEach((p,i)=>mark(c,p,i+1,"#ffdb68"));
-    if(hover){
+    if(proposal){
+        c.save();c.globalAlpha=.88;
+        brush.cells.forEach((s,i)=>paint(c,banks[index].tiles,s,16*(proposal.x+i%brush.w),16*(proposal.y+(i/brush.w|0))));
+        for(const i of proposal.links)paint(c,banks[index].tiles,[186],16*(i%W),16*(i/W|0));
+        c.restore();c.strokeStyle="#ffcf60";c.lineWidth=2;
+        c.strokeRect(proposal.x*16,proposal.y*16,brush.w*16,brush.h*16);
+    }else if(hover){
         const [x,y]=hover,part=tool==="Stamp"&&brush;
+        if(part?.format==="atlas-parcel-v1"){
+            c.save();c.globalAlpha=.78;
+            part.cells.forEach((s,i)=>paint(c,banks[index].tiles,s,16*(x+i%part.w),16*(y+(i/part.w|0))));
+            c.restore();
+        }
         c.strokeStyle="#fff";c.lineWidth=2;c.strokeRect(16*x,16*y,16*(part?part.w:1),16*(part?part.h:1));
     }
 }
@@ -57,7 +70,13 @@ const hints={
     Remove:"Click a patrol point to remove its guard or a beacon to remove it.",
     Pick:"Pick the top tile of a cell to paint it elsewhere."
 };
+function cancelFit(){
+    proposal=null;$("applyFit").hidden=$("cancelFit").hidden=true;
+}
 function mode(name){
+    cancelFit();
+    $("fit").hidden=name!=="Stamp"||brush?.format!=="atlas-parcel-v1";
+    $("district").hidden=$("fit").hidden;
     tool=name;guard=-1;
     for(const b of $("tools").children)b.classList.toggle("active",b.textContent===name);
     msg(hints[name]);
@@ -71,6 +90,20 @@ function edit(p,layer=false){
     const [x,y]=p,k=y*W+x,s=w.cells[k],same=q=>q[0]===x&&q[1]===y;
     if(tool==="Pick"){choose(micro(s.at(-1)));return;}
     if(tool==="Stamp"){
+        if(brush?.format==="atlas-parcel-v1"){
+            const trial={...w,cells:w.cells.slice()};
+            if(!put(trial,brush,x,y))return msg("Place the entire parcel inside the map.");
+            try{check(trial);}catch(err){return msg(err.message);}
+            for(const [u,v] of brush.ports){
+                const row=y+v+(v===0?-1:1);
+                if(row<0||row>=H||solid(trial.cells[row*W+x+u]))return msg("Leave open ground outside each gate.");
+            }
+            try{
+                for(const [u,v] of brush.ports)check({...trial,exit:[x+u,y+v]});
+            }catch{ return msg("Connect each parcel gate to the walkable map."); }
+            checkpoint();
+            msg("Parcel placed · Undo restores the previous terrain.");
+        }
         if(layer&&brush?.w===1&&brush.h===1&&brush.cells[0][0]<210&&s.length<64)s.push(...brush.cells[0]);
         else if(!brush||!put(w,brush,x,y))return msg("Choose a stamp that fits inside the map.");
     }else if(tool==="Erase"){
@@ -102,8 +135,8 @@ function edit(p,layer=false){
             });
             w.edits=[...edits];
         }
-        w.lots=(w.lots||[]).filter(l=>l.x+l.w<=x||l.y+l.h<=y||l.x>=x+(tool==="Stamp"?brush.w:1)||l.y>=y+(tool==="Stamp"?brush.h:1));
-        if(tool==="Stamp"&&brush.ref)w.lots.push({name:brush.name,x,y,w:brush.w,h:brush.h,source:brush.ref});
+        w.lots=(w.lots||[]).filter(l=>tool==="Stamp"&&brush.format==="atlas-parcel-v1"?!brush.cells.some((s,i)=>s.length&&x+i%brush.w>=l.x&&x+i%brush.w<l.x+l.w&&y+(i/brush.w|0)>=l.y&&y+(i/brush.w|0)<l.y+l.h):l.x+l.w<=x||l.y+l.h<=y||l.x>=x+(tool==="Stamp"?brush.w:1)||l.y>=y+(tool==="Stamp"?brush.h:1));
+        if(tool==="Stamp"&&(brush.ref||brush.format==="atlas-parcel-v1"))w.lots.push({name:brush.name,x,y,w:brush.w,h:brush.h,source:brush.ref});
     }
     refresh();
 }
@@ -166,7 +199,7 @@ function library(){
     $("inspect").textContent=tab===3?"Search by family, shape or district. Only template matches identify exact objects.":$("cards").childElementCount+" items · "+names[index];
 }
 function selectWorld(i){
-    index=i;w=worlds[i];history=[];hover=null;$("world").selectedIndex=i;
+    cancelFit();index=i;w=worlds[i];history=[];hover=null;$("world").selectedIndex=i;
     $("title").textContent=w.name;$("bank").textContent=names[i].toUpperCase()+"  /  60 × 58";
     $("seed").value=w.seed||1;brush=book.objects.find(p=>p.bank===i);
     $("query").value="";refresh();library();mode("Stamp");
@@ -192,14 +225,15 @@ function bind(){
     $("source").onchange=selectStrip;$("query").oninput=library;
     $("zoom").oninput=()=>{$("map").style.width=$("zoom").value*100+"%";};
     $("collision").onchange=renderMap;
-    $("undo").onclick=()=>{if(history.length){guard=-1;worlds[index]=history.pop();refresh();}};
-    $("generate").onclick=()=>{
+    $("undo").onclick=()=>{cancelFit();if(history.length){guard=-1;worlds[index]=history.pop();refresh();}};
+    $("generate").onclick=()=>{cancelFit();
         checkpoint();worlds[index]=generate(book,index,Math.max(1,Math.floor(+$("seed").value)||1));
         guard=-1;refresh();msg("New layout · seed "+w.seed);
     };
     $("map").onpointerdown=ev=>{
+        if(proposal)return msg("Apply or cancel the street preview first.");
         const el=$("map");el.setPointerCapture(ev.pointerId);
-        if(tool!=="Pick")checkpoint();
+        if(tool!=="Pick"&&!(tool==="Stamp"&&brush?.format==="atlas-parcel-v1"))checkpoint();
         hover=cell(el,ev,W,H);drag=tool==="Erase"||tool==="Stamp"&&brush?.w===1&&brush.h===1;
         edit(hover,ev.shiftKey);
     };
@@ -233,8 +267,48 @@ function bind(){
         banks[index].tiles.forEach((t,i)=>c.drawImage(t,i%16*16,(i>>4)*16));
         const a=document.createElement("a");a.download="tiles-"+index+".png";a.href=canvas.toDataURL();a.click();
     };
+    $("district").onclick=()=>{
+        try{
+            const next=neighborhood(book,brush);
+            checkpoint();worlds[index]=next;guard=-1;hover=null;cancelFit();refresh();
+            msg("New neighborhood built around the parcel. Undo restores the previous map.");
+        }catch(err){msg(err.message);}
+    };
+    $("fit").onclick=()=>{
+        proposal=fitStreet(w,brush);
+        if(!proposal)return msg("No clear approach within ten tiles. Try a smaller parcel or one entrance.");
+        $("applyFit").hidden=$("cancelFit").hidden=false;
+        msg("Preview at "+proposal.x+", "+proposal.y+" · "+proposal.links.length+" connecting tiles. "+
+            (proposal.displaced?"Existing structures or paving will be replaced.":"Clear footprint."));
+        renderMap();
+    };
+    $("cancelFit").onclick=()=>{cancelFit();renderMap();msg("Preview cancelled.");};
+    $("applyFit").onclick=()=>{
+        const {x,y,links}=proposal;
+        cancelFit();
+        edit([x,y]);
+        for(const i of links)w.cells[i]=[w.cells[i][0],186];
+        refresh();
+    };
     $("import").onchange=async ev=>{
-        try{worlds=loadWorlds(JSON.parse(await ev.target.files[0].text()));selectWorld(0);msg("Campaign loaded. Save to keep it.");}
+        try{
+            const data=JSON.parse(await ev.target.files[0].text());
+            if(data?.format==="atlas-parcel-v1"){
+                const {bank,w:width,h:height,cells,ports,name}=data;
+                if(bank!==1||typeof name!=="string"||name.length>80||
+                    !Number.isInteger(width)||width<1||width>W||!Number.isInteger(height)||height<2||height>H||
+                    !Array.isArray(cells)||cells.length!==width*height||cells.some(s=>!Array.isArray(s)||s.length>64||
+                        s.some((t,j)=>!Number.isInteger(t)||t<(j?0:210)||t>=(j?210:258)))||
+                    !Array.isArray(ports)||!ports.length||ports.length>width*2||ports.some(p=>!Array.isArray(p)||p.length!==2||
+                        !Number.isInteger(p[0])||p[0]<0||p[0]>=width||![0,height-1].includes(p[1])||!cells[p[1]*width+p[0]].length||solid(cells[p[1]*width+p[0]])))
+                    throw Error("Invalid ATLAS country parcel.");
+                if(index!==bank)throw Error("Select The Orchard before importing this stamp.");
+                choose({format:data.format,bank,name,w:width,h:height,cells,ports});
+                msg("ATLAS stamp ready · hover to preview, click to place.");
+            }else{
+                worlds=loadWorlds(data);selectWorld(0);msg("Campaign loaded. Save to keep it.");
+            }
+        }
         catch(err){msg(err.message);}finally{ev.target.value="";}
     };
 }

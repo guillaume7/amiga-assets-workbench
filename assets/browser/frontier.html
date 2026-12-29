@@ -5,7 +5,7 @@
 @media(max-width:850px){section{grid-template-columns:1fr}#viewport{max-height:55vh}main{padding:10px}#cards{grid-template-columns:repeat(4,1fr)}}
 </style>
 <main>
-<nav><a href="dow.html">← DOGS OF WAR</a><a href="/?game=dogs-of-war">ASSET LIBRARY ↗</a></nav>
+<nav><a href="http://127.0.0.1:8138/cemetery.html" target="_blank" rel="noopener">ATLAS CEMETERIES ↗</a><a href="dow.html">← DOGS OF WAR</a><a href="/?game=dogs-of-war">ASSET LIBRARY ↗</a></nav>
 <header><div><small id="bank">LOADING TERRAIN</small><h1 id="title">Frontier</h1></div>
 <div class="row"><select id="world" aria-label="World"></select><button id="test" class="play">▶ Play map</button><button id="watch" class="main">▶ Watch campaign</button><button id="back" hidden>Return to editor</button></div></header>
 <section id="editor"><div>
@@ -13,6 +13,7 @@
 <div id="viewport"><canvas id="map" width="960" height="928"></canvas></div>
 <div class="row" id="bar"><output id="pos">60 × 58 tiles</output><label><input id="collision" type="checkbox"> Collision</label><label>Zoom <input type="range" min="1" max="4" value="1" id="zoom"></label><button id="undo">Undo</button></div>
 <div id="message" role="status">Decoding source banks…</div>
+<div class="row"><button id="district" hidden>Build new neighborhood</button><button id="fit" hidden>Fit to street</button><button id="applyFit" class="main" hidden>Apply placement</button><button id="cancelFit" hidden>Cancel</button></div>
 </div><aside>
 <small>FIELD KIT</small>
 <select id="shelf" aria-label="Asset type">
