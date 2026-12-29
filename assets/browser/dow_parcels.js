@@ -65,12 +65,17 @@ export function fitStreet(world,part){
 
 // A new block starts at the gates. The north and south street positions
 // follow the parcel depth, while house thresholds sit three rows off paving.
-export function neighborhood(book,part){
+export function neighborhood(book,part,seed=1){
+    let state=Math.imul(seed,2654435761)>>>0;
+    function roll(n){
+        state=(Math.imul(state,1664525)+1013904223)>>>0;
+        return Math.floor(state*n/4294967296);
+    }
     if(part.w>34||part.h>31)throw Error("Choose a smaller parcel.");
     const cells=Array.from({length:W*H},(_,i)=>[ground(2,i%W,i/W|0)]);
-    const lots=[],guards=[],world={name:"The Orchard",bank:1,seed:1,cells,lots,guards,
+    const lots=[],guards=[],world={name:"The Orchard",bank:1,seed,cells,lots,guards,
         start:[29,55],exit:[30,2],sites:[]};
-    const x=Math.floor((W-part.w)/2),y=Math.floor((H-part.h)/2);
+    const x=Math.floor((W-part.w)/2)+roll(7)-3,y=Math.floor((H-part.h)/2)+roll(5)-2;
     const north=y-2,south=y+part.h+1;
     const west=x-3,east=x+part.w+2;
     const add=(u,v,t)=>cells[v*W+u].push(t);
@@ -105,44 +110,73 @@ export function neighborhood(book,part){
         for(let j=2;j<=5;j++)add(u+2,v-j,j%2?192:199);
         add(u+1,v-1,186);
     }
-    function house(u,v){
-        const variant=(u+Math.floor(v/3))%5;
-        if(variant===0)return garden(u,v);
-        if(variant===1||variant===3){
-            // Shorten the repeated bays of 9.1, rows 53–58. Keep
-            // the two threshold stacks and their continuous apron.
-            const facade=book.sources.find(s=>s.id===9&&s.section===1);
-            for(let j=0;j<6;j++)for(let i=0;i<6;i++){
-                const stack=facade.cells[(53+j)*12+5+(i===5?6:i)];
-                cells[(v-6+j)*W+u-2+i]=stack.slice();
+    // Keep the full visible facades. Alternate two- and three-step
+    // thresholds. A road may serve more than one front door.
+    const houses=[
+        ["Cottage",1,2,5,17,4,4,2],
+        ["Long house",9,0,3,16,7,4,1],
+        ["Paired cottages",9,1,5,53,7,4,2],
+        ["Slate house",9,3,3,58,6,5,1]
+    ];
+    let last=-1;
+    function frontage(lo,hi,v){
+        let u=lo+roll(3),previous=null;
+        while(hi-u>=4){
+            const available=houses.filter((p,i)=>p[5]<=hi-u&&i!==last);
+            if(!available.length)break;
+            if(hi-u>=12&&roll(5)===0){
+                garden(u+2,v);u+=7;previous=null;continue;
             }
-            lots.push({x:u-2,y:v-6,w:6,h:6,name:"Paired cottages"});
-            return;
+            const p=available[roll(available.length)];
+            last=houses.indexOf(p);
+            const [name,id,j,sx,sy,width,depth,apron]=p;
+            const source=book.sources.find(s=>s.id===id&&s.section===j);
+            const top=v-apron-depth;
+            for(let row=0;row<depth;row++)for(let col=0;col<width;col++)
+                cells[(top+row)*W+u+col]=source.cells[(sy+row)*12+sx+col].slice();
+            for(let col=0;col<width;col++){
+                add(u+col,v-1,apron===1?195:203);
+                if(apron===2)add(u+col,v-2,202);
+            }
+            lots.push({x:u,y:top,w:width,h:depth+apron,name,source:[id,j,sx,sy]});
+            if(previous!==null&&u-previous===1){
+                // Bridge the one-square gap at the front. A single
+                // divider ends before the shared pedestrian surface.
+                add(previous,v-1,203);
+                for(let row=v-6;row<=v-3;row++)add(previous,row,76);
+            }
+            previous=u+width;
+            const gap=1+roll(4);
+            if(gap>=3&&previous+2<hi){
+                stamp("Tree",previous+1,v-4);
+                add(previous,v-1,192);
+                add(previous,v-2,199);
+            }
+            u=previous+gap;
         }
-        stamp("Cottage",u,v-6);
-        for(let i=0;i<4;i++){add(u+i,v-2,202);add(u+i,v-1,203);}
-        stamp("Tree",u-2,v-(variant===2?6:4));
-        for(let j=0;j<4;j++)add(u+j,v-7,45);
-        add(u-1,v-2,192);add(u-1,v-1,199);
     }
-    for(const v of [north,H-2]){
+    const lower=H-2-roll(3);
+    for(const v of [north,lower]){
         if(v>south&&v-7<=south)continue;
         if(v!==north)lane(0,W-1,v);
-        for(let u=4;u<=W-6;u+=9)if(gate<u-2||gate>u+3)house(u,v);
+        frontage(1,gate-1,v);
+        frontage(gate+2,W-1,v);
     }
     for(const [lo,hi] of [[0,west],[east+1,W]]){
-        const u=lo+3;
-        for(let v=north+9;v<=south;v+=10){
+        for(let v=north+9+roll(3);v<=south;v+=9+roll(4)){
             if(v!==south)lane(lo?east:0,lo?W-1:west,v);
-            for(let col=u;col+4<hi;col+=8)house(col,v);
+            frontage(lo+1,hi-1,v);
         }
     }
-    // Place small orchards only on unoccupied ground beyond the streets.
-    for(const [top,bottom] of [[0,north-8],[south+2,H-10]]){
-        for(let v=top+1;v+1<=bottom;v+=4)for(let u=1;u<W-2;u+=4){
-            if(Math.abs(u-gate)<3||((u+v*3)%11)<2)continue;
-            stamp("Tree",u,v);
-            add(u+2,v+1,192);
+    // Leave orchard clearings and vary row lengths around the entry path.
+    for(const [top,bottom] of [[0,north-8],[south+2,lower-8]]){
+        for(let v=top+roll(2);v+1<=bottom;v+=3+roll(2)){
+            const end=W-2-roll(7);
+            for(let u=1+roll(6);u<end;u+=4){
+                if(Math.abs(u-gate)<3||roll(6)===0)continue;
+                stamp("Tree",u,v);
+                if(roll(2))add(u+2,v+1,192);
+            }
         }
     }
     for(const [u,v] of [[west,south],[east,south],[east,north],[west,north]]){

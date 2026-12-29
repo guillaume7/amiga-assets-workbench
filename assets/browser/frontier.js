@@ -269,9 +269,9 @@ function bind(){
     };
     $("district").onclick=()=>{
         try{
-            const next=neighborhood(book,brush);
+            const next=neighborhood(book,brush,Math.max(1,Math.min(999999,Math.floor(+$("seed").value)||1)));
             checkpoint();worlds[index]=next;guard=-1;hover=null;cancelFit();refresh();
-            msg("New neighborhood built around the parcel. Undo restores the previous map.");
+            msg("New neighborhood · seed "+next.seed+". Change Seed and rebuild for another layout. Undo restores the previous map.");
         }catch(err){msg(err.message);}
     };
     $("fit").onclick=()=>{

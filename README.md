@@ -62,3 +62,14 @@ node scripts/dow_campaign.mjs .local/library
 ```
 
 The test ZIP is never committed. The source allowlist ignores local products, including generated headers and WASM. Review staged files whenever adding a profile. Distribute a Git archive of a reviewed commit, never a compressed working directory. The third-party Turrican layout retains its [license](references/turrican-graphics.LICENSE). No license is granted here for any game or firmware.
+
+## Residential neighborhoods
+
+With the sibling Project ATLAS server running, open the cemetery study
+from Frontier and download a local stamp. In The Orchard use Import.
+Fit to street previews an approach on the existing map. Build new
+neighborhood replaces the current map in memory and supports Undo.
+Change Seed under World generation and build again to vary the housing,
+side streets and orchard clearings. Use Export to keep alternative layouts.
+The [study notes](https://github.com/guillaume7/project-atlas/blob/main/CEMETERY.md)
+describe the source facades and the local campaign builder.
