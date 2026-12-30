@@ -10,10 +10,12 @@
 <div class="row"><select id="world" aria-label="World"></select><button id="test" class="play">▶ Play map</button><button id="watch" class="main">▶ Watch campaign</button><button id="back" hidden>Return to editor</button></div></header>
 <section id="editor"><div>
 <div class="row" id="tools"></div>
+<div class="row" id="epochs" hidden style="margin-bottom:10px"><select id="epoch" aria-label="Settlement era"><option value="1">1 · Foundations</option><option value="2">2 · Infill</option><option value="3" selected>3 · Redevelopment</option></select><button id="evolve">Grow settlement</button><label><input id="traces" type="checkbox"> Routes and parcels</label><small id="record"></small></div>
 <div id="viewport"><canvas id="map" width="960" height="928"></canvas></div>
 <div class="row" id="bar"><output id="pos">60 × 58 tiles</output><label><input id="collision" type="checkbox"> Collision</label><label>Zoom <input type="range" min="1" max="4" value="1" id="zoom"></label><button id="undo">Undo</button></div>
 <div id="message" role="status">Decoding source banks…</div>
-<div class="row"><button id="district" hidden>Build new neighborhood</button><button id="fit" hidden>Fit to street</button><button id="applyFit" class="main" hidden>Apply placement</button><button id="cancelFit" hidden>Cancel</button></div>
+<div class="row" id="urban" hidden><select id="phase" aria-label="Town growth"><option value="1">1 · Market square</option><option value="2">2 · Shopping streets</option><option value="3" selected>3 · Bus terminal</option></select><button id="town">Build market town</button></div>
+<div class="row"><select id="growth" aria-label="Settlement growth" hidden><option value="1">1 · Green and first houses</option><option value="2">2 · Side streets</option><option value="3" selected>3 · Orchard expansion</option></select><button id="district" hidden>Build new neighborhood</button><button id="fit" hidden>Fit to street</button><button id="applyFit" class="main" hidden>Apply placement</button><button id="cancelFit" hidden>Cancel</button></div>
 </div><aside>
 <small>FIELD KIT</small>
 <select id="shelf" aria-label="Asset type">

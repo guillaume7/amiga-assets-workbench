@@ -65,7 +65,7 @@ export function fitStreet(world,part){
 
 // A new block starts at the gates. The north and south street positions
 // follow the parcel depth, while house thresholds sit three rows off paving.
-export function neighborhood(book,part,seed=1){
+export function neighborhood(book,part,seed=1,stage=3){
     let state=Math.imul(seed,2654435761)>>>0;
     function roll(n){
         state=(Math.imul(state,1664525)+1013904223)>>>0;
@@ -95,8 +95,7 @@ export function neighborhood(book,part,seed=1){
     for(const v of [north,south])lane(0,W-1,v);
     for(const u of [west,east])avenue(u,north,south);
     const gate=x+part.ports[0][0];
-    avenue(gate,south-1,H-1);
-    avenue(gate,0,north);
+    add(gate,south-1,186);
     if(part.ports.some(p=>p[1]===0))add(gate,north+1,186);
     for(const [u,v] of part.ports)check({...world,exit:[x+u,y+v]});
     world.start=[gate,H-3];world.exit=[gate,2];
@@ -155,27 +154,78 @@ export function neighborhood(book,part,seed=1){
             u=previous+gap;
         }
     }
-    const lower=H-2-roll(3);
-    for(const v of [north,lower]){
-        if(v>south&&v-7<=south)continue;
-        if(v!==north)lane(0,W-1,v);
-        frontage(1,gate-1,v);
-        frontage(gate+2,W-1,v);
+    // The wider side gets a long green bounded by footpaths (9.1:6).
+    // First reserve the common and its approach. Subdivide only what remains.
+    const left=west>=W-east-1;
+    const edge=left?west:east,sign=left?-1:1;
+    const breadth=Math.min(7,Math.max(4,(left?west:W-east-1)-7));
+    const outer=edge+sign*(breadth+1);
+    const lo=Math.min(edge,outer),hi=Math.max(edge,outer);
+    const end=Math.min(south,north+24);
+    avenue(outer,north,end);
+    if(end!==south)lane(lo,hi,end);
+    const green={name:"Village green",x:lo+1,y:north+1,w:breadth,h:end-north-1};
+    lots.push(green);
+    // Keep an open centre. Offset a few trees and plant the perimeter.
+    for(let v=north+2;v<end-2;v+=5+roll(3)){
+        const u=roll(2)?lo+1:hi-2;
+        stamp("Tree",u,v);
+        add(u===lo+1?hi-1:lo+1,v+1,192);
     }
-    for(const [lo,hi] of [[0,west],[east+1,W]]){
-        for(let v=north+9+roll(3);v<=south;v+=9+roll(4)){
-            if(v!==south)lane(lo?east:0,lo?W-1:west,v);
-            frontage(lo+1,hi-1,v);
+    for(let u=lo+1;u<hi;u+=2)add(u,end-1,199);
+    // Reciprocal links in 6.1 include offsets of four and five tiles.
+    // Terminate at the cross street and resume on a different alignment.
+    const offsets=part.offsets?.length?part.offsets:[{span:1},{span:4},{span:5}];
+    // Keep offsets from a single observed component together. The
+    // flanking junctions continue in their original north/south order.
+    const networks=(part.networks||[]).filter(n=>offsets.some(o=>n.nodes.includes(o.source)));
+    const network=networks[roll(networks.length)];
+    const chain=network?offsets.filter(o=>network.nodes.includes(o.source))
+        .sort((a,b)=>network.centers[network.nodes.indexOf(a.source)][1]-network.centers[network.nodes.indexOf(b.source)][1]):[];
+    const approach=chain.at(-1)||offsets[roll(offsets.length)],departure=chain[0]||offsets[roll(offsets.length)];
+    const entry=gate+sign*approach.span,exit=gate-sign*departure.span;
+    avenue(entry,south,H-1);
+    avenue(exit,0,north);
+    world.start=[entry,H-3];world.exit=[exit,2];
+    world.growth={network:network?.nodes,stage,entry,exit,approach,departure,green:[green.x,green.y,green.w,green.h]};
+    // The first houses face the public path. Preserve the north outlet.
+    if(left)frontage(Math.max(1,lo-5),Math.min(exit-1,hi+6),north);
+    if(!left)frontage(Math.max(exit+2,lo-5),Math.min(W-1,hi+6),north);
+    const sideLo=left?east+1:0,sideHi=left?W:west;
+    const gaps=network?.centers.slice(1).map((p,i)=>Math.abs(p[1]-network.centers[i][1])).filter(d=>d>=8&&d<=12)||[];
+    const pitch=()=>gaps.length?gaps[roll(gaps.length)]:9+roll(3);
+    const first=north+Math.min(south-north,pitch());
+    function branch(v){
+        if(v!==south)lane(left?east:0,left?W-1:west,v);
+        frontage(sideLo+1,sideHi-1,v);
+    }
+    branch(first);
+    if(stage>=2){
+        // Extend the market frontage on the opposite side of the outlet.
+        if(left)frontage(exit+2,W-1,north);
+        else frontage(1,exit-1,north);
+        const outerLo=left?1:outer+1,outerHi=left?outer-1:W-1;
+        for(let v=north+9;v<=end;v+=10){
+            if(v!==south)lane(left?0:outer,left?outer:W-1,v);
+            frontage(outerLo,outerHi,v);
         }
+        for(let v=first+pitch();v<=south;v+=pitch())branch(v);
     }
-    // Leave orchard clearings and vary row lengths around the entry path.
-    for(const [top,bottom] of [[0,north-8],[south+2,lower-8]]){
-        for(let v=top+roll(2);v+1<=bottom;v+=3+roll(2)){
-            const end=W-2-roll(7);
-            for(let u=1+roll(6);u<end;u+=4){
-                if(Math.abs(u-gate)<3||roll(6)===0)continue;
-                stamp("Tree",u,v);
-                if(roll(2))add(u+2,v+1,192);
+    if(stage>=3){
+        const lower=H-2-roll(3);
+        if(lower-7>south){
+            lane(0,W-1,lower);
+            frontage(1,entry-1,lower);
+            frontage(entry+2,W-1,lower);
+        }
+        for(const [top,bottom,axis] of [[0,north-8,exit],[south+2,lower-8,entry]]){
+            for(let v=top+roll(2);v+1<=bottom;v+=3+roll(2)){
+                const limit=W-2-roll(7);
+                for(let u=1+roll(6);u<limit;u+=4){
+                    if(Math.abs(u-axis)<3||roll(6)===0)continue;
+                    stamp("Tree",u,v);
+                    if(roll(2))add(u+2,v+1,192);
+                }
             }
         }
     }

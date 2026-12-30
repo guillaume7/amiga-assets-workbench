@@ -1,3 +1,5 @@
+import {historical} from "./dow_history.js";
+import {town} from "./dow_growth.js";
 import {fitStreet,neighborhood} from "./dow_parcels.js";
 let proposal=null;
 import {source,catalog,paint,region,label,names,binary,atlas} from "./dow_terrain.js";
@@ -21,6 +23,15 @@ let worlds,w,index=0,book,banks,brush,tool,strip,units,actors,engine,e,a,prev,dr
 let history=[],guard=-1,drag=false,hover=null,active=false,auto=false,paused=false,series=false;
 function refresh(){
     w=worlds[index];
+    const historic=Array.isArray(w.growth?.events);
+    $("traces").disabled=!historic;
+    $("record").textContent=historic?w.growth.events.length+" development events":"";
+    if(historic&&w.growth.transport){
+        const {footpath,paved}=w.growth.transport;
+        const trades=w.lots.filter(l=>l.use==="shop"||l.use==="market garden").length;
+        $("record").textContent+=` · ${footpath} path / ${paved} street tiles · ${(w.growth.courts||[]).length} courts · ${trades} businesses · ${w.growth.events.filter(e=>e.kind==="transfer").length} transfers`;
+    }
+    if(historic)$("epoch").value=w.growth.stage;
     paintWorld(g,banks[w.bank].tiles,w);
     $("undo").disabled=!history.length;
     renderMap();
@@ -32,6 +43,30 @@ function mark(c,p,text,color){
 }
 function renderMap(){
     const c=ctx("map");c.drawImage(terrain,0,0);
+    if($("traces").checked&&!$("traces").disabled){
+        const colors=["#ffbc71","#70e2fb","#bc9bff","#95f188"];
+        c.save();c.globalAlpha=.44;
+        for(const lot of w.lots)if(Array.isArray(lot.plot)){
+            c.fillStyle=colors[lot.center];
+            for(const i of lot.plot)c.fillRect(i%W*16,(i/W|0)*16,16,16);
+        }
+        c.fillStyle="#4effdc";
+        for(const court of w.growth.courts||[])for(const i of court.patch)
+            c.fillRect(i%W*16,(i/W|0)*16,16,16);
+        c.strokeStyle="#ffeda0";c.lineJoin="round";
+        for(const r of w.growth.routes){
+            c.lineWidth=1+r.trips;c.beginPath();
+            for(const i of r.path)c.lineTo(i%W*16+8,(i/W|0)*16+8);
+            c.stroke();
+        }
+        c.restore();
+        for(const l of w.lots)if(l.orientation)
+            mark(c,[l.door%W,l.door/W|0],({E:"→",W:"←",S:"↓"})[l.orientation],l.use==="shop"||l.use==="market garden"?"#ffd274":"#eaffff");
+        for(const e of w.growth.events)if(e.kind==="transfer")
+            mark(c,[e.x+1,e.y],"↔",colors[e.to]);
+        for(const e of w.growth.events)if(e.kind==="redevelop")
+            mark(c,[e.x,e.y],"R","#ffbd75");
+    }
     if($("collision").checked){
         c.fillStyle="#fa36597a";
         w.cells.forEach((s,i)=>{if(solid(s))c.fillRect(i%W*16,(i/W|0)*16,16,16);});
@@ -45,6 +80,15 @@ function renderMap(){
     });
     mark(c,w.start,"S","#83f3c4");mark(c,w.exit,"E","#8fcbff");
     w.sites.forEach((p,i)=>mark(c,p,i+1,"#ffdb68"));
+    if($("traces").checked&&!$("traces").disabled){
+        c.save();c.textAlign="left";c.textBaseline="alphabetic";c.font="bold 14px monospace";
+        w.growth.centers.forEach(({x,y,name},i)=>{
+            c.fillStyle="#101811";c.fillRect(x*16-46,y*16-30,122,20);
+            c.fillStyle=["#ffbc71","#70e2fb","#bc9bff","#95f188"][i];
+            c.fillText(name,x*16-42,y*16-15);
+        });
+        c.restore();
+    }
     if(proposal){
         c.save();c.globalAlpha=.88;
         brush.cells.forEach((s,i)=>paint(c,banks[index].tiles,s,16*(proposal.x+i%brush.w),16*(proposal.y+(i/brush.w|0))));
@@ -76,7 +120,7 @@ function cancelFit(){
 function mode(name){
     cancelFit();
     $("fit").hidden=name!=="Stamp"||brush?.format!=="atlas-parcel-v1";
-    $("district").hidden=$("fit").hidden;
+    $("growth").hidden=$("district").hidden=$("fit").hidden;
     tool=name;guard=-1;
     for(const b of $("tools").children)b.classList.toggle("active",b.textContent===name);
     msg(hints[name]);
@@ -200,6 +244,8 @@ function library(){
 }
 function selectWorld(i){
     cancelFit();index=i;w=worlds[i];history=[];hover=null;$("world").selectedIndex=i;
+    $("epochs").hidden=index===0;
+    $("urban").hidden=index!==2;
     $("title").textContent=w.name;$("bank").textContent=names[i].toUpperCase()+"  /  60 × 58";
     $("seed").value=w.seed||1;brush=book.objects.find(p=>p.bank===i);
     $("query").value="";refresh();library();mode("Stamp");
@@ -214,6 +260,13 @@ function download(name,data){
 function loadWorlds(data){
     if(data?.version!==1||!Array.isArray(data.worlds)||data.worlds.length!==3)throw Error("Expected three Frontier worlds.");
     data.worlds.forEach((m,i)=>{
+        if(m.growth?.events!==undefined&&(!Array.isArray(m.growth.events)||!Array.isArray(m.growth.routes)||
+            !m.growth.routes.every(r=>Array.isArray(r.path)&&r.path.every(i=>Number.isInteger(i)&&i>=0&&i<W*H))||
+            !Array.isArray(m.growth.centers)||m.growth.centers.some(c=>!c)||m.growth.events.some(e=>!e)))
+            throw Error("Invalid settlement history");
+        if(m.growth?.courts!==undefined&&(!Array.isArray(m.growth.courts)||
+            !m.growth.courts.every(c=>Array.isArray(c?.patch)&&c.patch.every(j=>Number.isInteger(j)&&j>=0&&j<W*H))))
+            throw Error("Invalid courtyard footprint");
         if(check(m).bank!==i||!Array.isArray(m.lots))throw Error("Invalid world order");
     });
     return data.worlds;
@@ -226,6 +279,19 @@ function bind(){
     $("zoom").oninput=()=>{$("map").style.width=$("zoom").value*100+"%";};
     $("collision").onchange=renderMap;
     $("undo").onclick=()=>{cancelFit();if(history.length){guard=-1;worlds[index]=history.pop();refresh();}};
+    $("traces").onchange=renderMap;
+    $("evolve").onclick=()=>{
+        const seed=Math.max(1,Math.min(999999,Math.floor(+$("seed").value)||1));
+        const next=historical(book,index,seed,+$("epoch").value);
+        checkpoint();worlds[index]=next;guard=-1;hover=null;cancelFit();refresh();
+        msg("Seed "+seed+" · parcel colors follow centers, R marks redevelopment. Undo restores the previous map.");
+    };
+    $("town").onclick=()=>{
+        const seed=Math.max(1,Math.min(999999,Math.floor(+$("seed").value)||1));
+        const next=town(book,seed,+$("phase").value);
+        checkpoint();worlds[index]=next;guard=-1;hover=null;cancelFit();refresh();
+        msg("Market town · stage "+next.growth.stage+" · seed "+seed+". Undo restores the previous map.");
+    };
     $("generate").onclick=()=>{cancelFit();
         checkpoint();worlds[index]=generate(book,index,Math.max(1,Math.floor(+$("seed").value)||1));
         guard=-1;refresh();msg("New layout · seed "+w.seed);
@@ -269,7 +335,7 @@ function bind(){
     };
     $("district").onclick=()=>{
         try{
-            const next=neighborhood(book,brush,Math.max(1,Math.min(999999,Math.floor(+$("seed").value)||1)));
+            const next=neighborhood(book,brush,Math.max(1,Math.min(999999,Math.floor(+$("seed").value)||1)),+$("growth").value);
             checkpoint();worlds[index]=next;guard=-1;hover=null;cancelFit();refresh();
             msg("New neighborhood · seed "+next.seed+". Change Seed and rebuild for another layout. Undo restores the previous map.");
         }catch(err){msg(err.message);}
@@ -303,7 +369,16 @@ function bind(){
                         !Number.isInteger(p[0])||p[0]<0||p[0]>=width||![0,height-1].includes(p[1])||!cells[p[1]*width+p[0]].length||solid(cells[p[1]*width+p[0]])))
                     throw Error("Invalid ATLAS country parcel.");
                 if(index!==bank)throw Error("Select The Orchard before importing this stamp.");
-                choose({format:data.format,bank,name,w:width,h:height,cells,ports});
+                const offsets=data.offsets;
+                if(offsets!==undefined&&(!Array.isArray(offsets)||offsets.length>16||
+                    offsets.some(o=>!o||!Number.isInteger(o.span)||o.span<1||o.span>5)))
+                    throw Error("Invalid street offsets.");
+                const networks=data.networks;
+                if(networks!==undefined&&(!Array.isArray(networks)||networks.length>16||networks.some(n=>
+                    !n||!Array.isArray(n.nodes)||!Array.isArray(n.centers)||n.nodes.length!==n.centers.length||n.nodes.length>32||
+                    n.nodes.some(id=>typeof id!=="string")||n.centers.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isInteger)))))
+                    throw Error("Invalid network history.");
+                choose({format:data.format,bank,name,w:width,h:height,cells,ports,offsets,networks});
                 msg("ATLAS stamp ready · hover to preview, click to place.");
             }else{
                 worlds=loadWorlds(data);selectWorld(0);msg("Campaign loaded. Save to keep it.");
@@ -447,7 +522,8 @@ async function boot(){
     actors=banks.map(b=>Array.from({length:40},(_,i)=>planar(body,{width:32,height:25,offset:0x191c},i,b.palette,true)));
     const params=new URLSearchParams(location.search),seed=Number(params.get("seed"));
     const preview=Number.isInteger(seed)&&seed>0&&seed<=999999;
-    worlds=themes.map((_,i)=>generate(book,i,preview?seed:1));
+    const era=Number(params.get("era"));
+    worlds=themes.map((_,i)=>preview&&i&&[1,2,3].includes(era)?historical(book,i,seed,era):generate(book,i,preview?seed:1));
     try{const saved=localStorage.getItem(storage);if(saved&&!preview)worlds=loadWorlds(JSON.parse(saved));}catch(err){console.warn(err);}
     worlds.forEach((s,i)=>option("world",s.name,i));
     bind();bindGame();selectWorld(Math.max(0,["desert","orchard","town"].indexOf(params.get("map"))));
